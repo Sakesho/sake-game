@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAKEGAME — blind tasting round</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root{
+  --ai:#28486B;
+  --ai-deep:#1A324B;
+  --sumi:#181614;
+  --washi:#F1E8D6;
+  --washi-hi:#FAF5E8;
+  --shu:#C1392B;
+  --shu-deep:#8E2A20;
+  --kin:#BE9A4E;
+  --ink-soft:#5B564C;
+  --bg:#12202D;
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  font-family:'Zen Kaku Gothic New', sans-serif;
+  background:
+    radial-gradient(circle at 20% 0%, #1C3349 0%, transparent 55%),
+    radial-gradient(circle at 85% 100%, #17293B 0%, transparent 50%),
+    var(--bg);
+  color:var(--washi-hi);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding:32px 16px 60px;
+}
+
+.app{width:100%; max-width:560px;}
+
+.masthead{
+  display:flex; align-items:baseline; justify-content:space-between;
+  margin-bottom:22px; padding-bottom:14px;
+  border-bottom:1px solid rgba(241,232,214,0.18);
+}
+.brand{
+  font-family:'Shippori Mincho', serif; font-weight:800; font-size:26px;
+  letter-spacing:0.5px; color:var(--washi-hi); display:flex; align-items:center; gap:10px;
+}
+.brand .kanji{color:var(--shu); font-size:22px;}
+.tagline{font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--kin);}
+
+.card{
+  background:linear-gradient(180deg, var(--washi-hi), var(--washi));
+  color:var(--sumi); border-radius:3px; border:1px solid rgba(0,0,0,0.08);
+  padding:28px 26px; position:relative; box-shadow:0 18px 40px -18px rgba(0,0,0,0.55);
+}
+.card::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--ai);}
+
+.eyebrow{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ai); font-weight:700; margin:0 0 6px;}
+h1{font-family:'Shippori Mincho', serif; font-size:24px; font-weight:700; margin:0 0 4px; line-height:1.3;}
+.sub{font-size:14px; color:var(--ink-soft); margin:0 0 20px; line-height:1.5;}
+
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:12px; color:var(--ink-soft); margin-bottom:6px;}
+
+input[type="text"]{
+  width:100%; padding:11px 12px; border-radius:2px; border:1px solid rgba(0,0,0,0.18);
+  background:#fff; font-family:'Zen Kaku Gothic New', sans-serif; font-size:15px; color:var(--sumi);
+}
+input[type="text"]:focus{outline:2px solid var(--ai); outline-offset:1px;}
+
+.scan-row{position:relative; margin-bottom:10px;}
+.scan-icon{
+  position:absolute; right:12px; top:50%; transform:translateY(-50%);
+  font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--ai); pointer-events:none;
+}
+
+.search-results{
+  border:1px solid rgba(0,0,0,0.12); border-radius:2px; margin:-4px 0 16px;
+  max-height:190px; overflow-y:auto; background:#fff;
+}
+.result-item{
+  padding:10px 13px; font-size:14px; cursor:pointer; border-bottom:1px solid rgba(0,0,0,0.06);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.result-item:last-child{border-bottom:none;}
+.result-item:hover{background:rgba(40,72,107,0.06);}
+.result-item .meta{font-size:11px; color:var(--ink-soft);}
+
+.bottle-list{margin-bottom:8px;}
+.bottle-chip{
+  display:flex; align-items:center; justify-content:space-between;
+  background:#fff; border:1px solid rgba(0,0,0,0.1); border-radius:2px;
+  padding:10px 13px; margin-bottom:8px; font-size:14px;
+}
+.bottle-chip .idx{
+  font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-soft);
+  width:22px; flex-shrink:0;
+}
+.bottle-chip .name{flex:1;}
+.bottle-chip button{
+  background:none; border:none; color:var(--shu); font-size:12px; padding:4px 8px; cursor:pointer;
+}
+
+.btn-row{display:flex; gap:10px; margin-top:22px; flex-wrap:wrap;}
+button{
+  font-family:'Zen Kaku Gothic New', sans-serif; font-size:14px; font-weight:500;
+  border:none; border-radius:2px; padding:12px 20px; cursor:pointer;
+  transition:transform 0.12s ease, opacity 0.12s ease;
+}
+button:active{transform:scale(0.97);}
+.btn-primary{background:var(--ai); color:var(--washi-hi);}
+.btn-primary:hover{background:var(--ai-deep);}
+.btn-ghost{background:transparent; border:1px solid rgba(0,0,0,0.2); color:var(--sumi);}
+.btn-ghost:hover{background:rgba(0,0,0,0.05);}
+.btn-small{padding:8px 12px; font-size:12px;}
+
+.game-code{
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--ai); color:var(--washi-hi); padding:16px 18px; border-radius:2px; margin-bottom:20px;
+}
+.game-code .label{font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--kin);}
+.game-code .code{font-family:'JetBrains Mono', monospace; font-size:24px; font-weight:700; letter-spacing:3px;}
+
+.player-row{display:flex; gap:8px; margin-bottom:10px;}
+.player-row input{flex:1;}
+.player-row .num{width:30px; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--ink-soft);}
+
+.progress{display:flex; gap:5px; margin-bottom:10px;}
+.progress .dot{flex:1; height:4px; border-radius:2px; background:rgba(0,0,0,0.1);}
+.progress .dot.done{background:var(--ai);}
+.progress .dot.current{background:var(--shu);}
+
+.bottle-banner{
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--kin); color:#2C2004; padding:8px 14px; border-radius:2px; margin-bottom:12px;
+  font-size:12px; font-weight:700; letter-spacing:0.3px;
+}
+
+.turn-banner{
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--ai); color:var(--washi-hi); padding:10px 14px; border-radius:2px; margin-bottom:20px; font-size:13px;
+}
+.turn-banner .name{font-weight:700; font-size:15px;}
+.turn-banner .score-tag{font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--kin);}
+
+.cat-label{font-family:'Shippori Mincho', serif; font-size:21px; font-weight:700; margin:0 0 3px;}
+.cat-sub{font-size:13px; color:var(--ink-soft); margin:0 0 20px;}
+
+.options{display:grid; gap:10px; margin-bottom:6px;}
+.opt-btn{
+  background:#fff; border:1.5px solid rgba(0,0,0,0.14); color:var(--sumi);
+  text-align:left; padding:14px 16px; font-size:15px; border-radius:2px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.opt-btn:hover{border-color:var(--ai);}
+.opt-btn.picked{border-color:var(--shu); background:#FBECEA;}
+
+.rate-scale{display:flex; gap:8px; justify-content:center; margin:22px 0 10px;}
+.star{font-size:32px; cursor:pointer; color:rgba(0,0,0,0.18);}
+.star.on{color:var(--kin);}
+
+.reveal-row{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid rgba(0,0,0,0.09);}
+.reveal-row:last-child{border-bottom:none;}
+.reveal-cat{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-soft); width:80px; flex-shrink:0;}
+.reveal-answer{font-weight:700; font-size:14px; flex:1;}
+.reveal-guessers{font-size:11px; color:var(--ink-soft); text-align:right; max-width:110px;}
+
+.hanko{
+  width:34px; height:34px; border-radius:50%; border:2.5px solid var(--shu); color:var(--shu);
+  display:flex; align-items:center; justify-content:center; font-family:'Shippori Mincho', serif;
+  font-weight:700; font-size:15px; flex-shrink:0; margin-left:10px;
+  animation:stamp 0.4s cubic-bezier(.3,1.6,.5,1) both; opacity:0.88;
+}
+@keyframes stamp{
+  0%{transform:scale(2.4) rotate(-8deg); opacity:0;}
+  60%{transform:scale(0.9) rotate(3deg); opacity:1;}
+  100%{transform:scale(1) rotate(-4deg); opacity:0.88;}
+}
+
+.leader-row{
+  display:flex; align-items:center; justify-content:space-between; padding:14px 16px;
+  border-radius:2px; margin-bottom:8px; background:#fff; border:1px solid rgba(0,0,0,0.08);
+}
+.leader-row.first{border-color:var(--shu); background:#FBECEA;}
+.leader-name{font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px;}
+.leader-score{font-family:'JetBrains Mono', monospace; font-weight:700; font-size:18px; color:var(--ai);}
+.leader-row.first .leader-score{color:var(--shu);}
+.crown{font-size:15px;}
+
+.footnote{font-size:12px; color:rgba(241,232,214,0.55); text-align:center; margin-top:18px; line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="masthead">
+    <div class="brand"><span class="kanji">酒</span>SAKEGAME</div>
+    <div class="tagline">blind tasting</div>
+  </div>
+  <div id="root"></div>
+  <div class="footnote" id="footnote"></div>
+</div>
+
+<script>
+const CATEGORIES = [
+  {id:'grade', label:'Grade', sub:'The core call — sets what everyone should expect on the nose.', points:1, fixed:true,
+    options:[{id:'ginjo',label:'Ginjo-type'},{id:'non',label:'Non-ginjo-type'}]},
+  {id:'starter', label:'Starter', sub:'The yeast starter method behind the fermentation.', points:1, fixed:true,
+    options:[{id:'common',label:'Sokujo (common)'},{id:'uncommon',label:'Yamahai / Kimoto / Bodaimoto'}]},
+  {id:'koji', label:'Koji', sub:'The mold strain used to convert the rice starch.', points:1, fixed:true,
+    options:[{id:'yellow',label:'Yellow koji'},{id:'other',label:'White / black koji'}]},
+  {id:'sweetness', label:'Sweetness', sub:'Where it leans on the nihonshu-do scale.', points:1, fixed:true,
+    options:[{id:'dry',label:'Dry'},{id:'sweet',label:'Sweet'}]},
+  {id:'body', label:'Body', sub:'Weight and texture on the palate.', points:1, fixed:true,
+    options:[{id:'light',label:'Light'},{id:'full',label:'Full'}]},
+  {id:'style', label:'Style', sub:'Any special production style at play.', points:1, fixed:false,
+    options:[{id:'standard',label:'Standard'},{id:'nigori',label:'Nigori'},{id:'sparkling',label:'Sparkling'},{id:'koshu',label:'Koshu (aged)'}]},
+  {id:'region', label:'Region', sub:'Bonus round — the hardest call, worth double.', points:2, fixed:false,
+    options:[{id:'niigata',label:'Niigata'},{id:'hyogo',label:'Hyōgo'},{id:'yamagata',label:'Yamagata'},{id:'fukushima',label:'Fukushima'},{id:'akita',label:'Akita'},{id:'kochi',label:'Kōchi'},{id:'other',label:'Other'}]}
+];
+
+const BOTTLE_DB = [
+  {id:'b1', name:'Dewazakura Oka Ginjo', grade:'ginjo', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'yamagata'},
+  {id:'b2', name:'Tatenokawa 18 Junmai Daiginjo', grade:'ginjo', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'yamagata'},
+  {id:'b3', name:'Hiokizakura Tokubetsu Junmai', grade:'non', starter:'common', koji:'yellow', sweetness:'dry', body:'full', style:'standard', region:'kochi'},
+  {id:'b4', name:'Kikusui Funaguchi', grade:'non', starter:'common', koji:'yellow', sweetness:'sweet', body:'full', style:'standard', region:'niigata'},
+  {id:'b5', name:'Nabeshima Junmai Ginjo', grade:'ginjo', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'other'},
+  {id:'b6', name:'Born Gold Muroka Junmai Daiginjo', grade:'ginjo', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'fukushima'},
+  {id:'b7', name:'Shichida Junmai Ginjo Muroka Nama Genshu', grade:'ginjo', starter:'uncommon', koji:'yellow', sweetness:'dry', body:'full', style:'standard', region:'other'},
+  {id:'b8', name:'Kamoizumi Shusen Kimoto Junmai', grade:'non', starter:'uncommon', koji:'yellow', sweetness:'dry', body:'full', style:'standard', region:'other'},
+  {id:'b9', name:'Masumi Nanago Yamahai Junmai Kimoto', grade:'non', starter:'uncommon', koji:'yellow', sweetness:'dry', body:'full', style:'standard', region:'other'},
+  {id:'b10', name:'Hakkaisan Tokubetsu Honjozo', grade:'non', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'niigata'},
+  {id:'b11', name:'Kubota Manju Junmai Daiginjo', grade:'ginjo', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'niigata'},
+  {id:'b12', name:'Dassai 23 Junmai Daiginjo', grade:'ginjo', starter:'common', koji:'yellow', sweetness:'dry', body:'light', style:'standard', region:'hyogo'},
+  {id:'b13', name:'Amabuki Shiro Koji Junmai Ginjo', grade:'ginjo', starter:'common', koji:'other', sweetness:'sweet', body:'light', style:'standard', region:'other'},
+  {id:'b14', name:'Snow Maiden Nigori', grade:'non', starter:'common', koji:'yellow', sweetness:'sweet', body:'full', style:'nigori', region:'other'},
+  {id:'b15', name:'Hakutsuru Awa Sparkling Sake', grade:'non', starter:'common', koji:'yellow', sweetness:'sweet', body:'light', style:'sparkling', region:'hyogo'},
+  {id:'b16', name:'Choryo Kojiro Koshu', grade:'non', starter:'common', koji:'yellow', sweetness:'dry', body:'full', style:'koshu', region:'other'},
+  {id:'b17', name:'Akita Shurakukan Koshiki Junmai', grade:'non', starter:'uncommon', koji:'yellow', sweetness:'dry', body:'full', style:'standard', region:'akita'},
+  {id:'b18', name:'Denshin Bodaimoto Junmai', grade:'non', starter:'uncommon', koji:'yellow', sweetness:'dry', body:'full', style:'standard', region:'other'}
+];
+
+function randCode(){
+  const letters='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let c='';
+  for(let i=0;i<4;i++) c+=letters[Math.floor(Math.random()*letters.length)];
+  return c;
+}
+
+let state = {
+  phase:'intro',
+  search:'',
+  gameBottles:[],
+  gameCode:'',
+  players:['',''],
+  bottleIndex:0,
+  catIndex:0,
+  playerIndex:0,
+  guessesByBottle:{},
+  rating:0,
+  ratingsByBottle:{},
+  optionCache:{}
+};
+
+function root(){ return document.getElementById('root'); }
+function footnote(t){ document.getElementById('footnote').textContent = t || ''; }
+
+function render(){
+  const r = root();
+  if(state.phase==='intro') return renderIntro(r);
+  if(state.phase==='setup') return renderSetup(r);
+  if(state.phase==='lobby') return renderLobby(r);
+  if(state.phase==='play') return renderPlay(r);
+  if(state.phase==='rate') return renderRate(r);
+  if(state.phase==='reveal') return renderReveal(r);
+  if(state.phase==='leaderboard') return renderLeaderboard(r);
+}
+
+function renderIntro(r){
+  footnote('Scan real bottles into the game the same way you would in SakeYō — the wrong answers get pulled from what\'s actually on the table.');
+  r.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">New round</p>
+      <h1>Scan the bottles, bag them, play blind</h1>
+      <p class="sub">Add every bottle on the table using your SakeYō database. Once they're bagged, players take turns calling grade, starter, koji, sweetness, body, style, and region — with a game code so everyone can follow along on their own device.</p>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="goSetup()">Create a game</button>
+      </div>
+    </div>
+  `;
+}
+
+function goSetup(){ state.phase='setup'; state.search=''; render(); }
+
+function searchResults(){
+  const q = state.search.trim().toLowerCase();
+  if(!q) return [];
+  const addedIds = state.gameBottles.map(b=>b.id);
+  return BOTTLE_DB.filter(b=> b.name.toLowerCase().includes(q) && !addedIds.includes(b.id)).slice(0,6);
+}
+
+function renderSetup(r){
+  footnote('This searches a small sample set standing in for your real SakeYō database and camera scan.');
+  const results = searchResults();
+  const resultsHtml = results.length ? `
+    <div class="search-results">
+      ${results.map(b=>`<div class="result-item" onclick="addBottle('${b.id}')"><span>${b.name}</span><span class="meta">tap to add</span></div>`).join('')}
+    </div>
+  ` : '';
+  const bottleListHtml = state.gameBottles.length ? `
+    <div class="bottle-list">
+      ${state.gameBottles.map((b,i)=>`
+        <div class="bottle-chip">
+          <span class="idx">${i+1}</span>
+          <span class="name">${b.name}</span>
+          <button onclick="removeBottle('${b.id}')">Remove</button>
+        </div>
+      `).join('')}
+    </div>
+  ` : '<p class="sub" style="margin-bottom:10px;">No bottles added yet.</p>';
+  r.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">Host only</p>
+      <h1>Scan in your bottles</h1>
+      <div class="scan-row">
+        <input type="text" placeholder="Search or scan a label..." value="${state.search}" oninput="setSearch(this.value)">
+        <span class="scan-icon">scan</span>
+      </div>
+      ${resultsHtml}
+      ${bottleListHtml}
+      <div class="btn-row">
+        <button class="btn-primary" ${state.gameBottles.length ? '' : 'disabled style="opacity:0.4;cursor:not-allowed;"'} onclick="goLobby()">Bag them and create the game</button>
+      </div>
+    </div>
+  `;
+}
+
+function setSearch(v){ state.search=v; render(); }
+function addBottle(id){
+  const b = BOTTLE_DB.find(x=>x.id===id);
+  if(b && !state.gameBottles.find(x=>x.id===id)) state.gameBottles.push(b);
+  state.search='';
+  render();
+}
+function removeBottle(id){
+  state.gameBottles = state.gameBottles.filter(b=>b.id!==id);
+  render();
+}
+
+function goLobby(){
+  state.gameCode = randCode();
+  state.phase='lobby';
+  render();
+}
+
+function renderLobby(r){
+  footnote('In the real app, players enter this code on their own phone. Here, add names and pass one device.');
+  const rows = state.players.map((p,i)=>`
+    <div class="player-row">
+      <div class="num">${i+1}</div>
+      <input type="text" placeholder="Player ${i+1} name" value="${p}" oninput="setPlayerName(${i}, this.value)">
+    </div>
+  `).join('');
+  r.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">Lobby</p>
+      <h1>Share the code, add your table</h1>
+      <div class="game-code">
+        <span class="label">Game code</span>
+        <span class="code">${state.gameCode}</span>
+      </div>
+      <p class="sub">${state.gameBottles.length} bottle${state.gameBottles.length===1?'':'s'} bagged and ready.</p>
+      ${rows}
+      <div class="btn-row">
+        ${state.players.length < 6 ? '<button class="btn-ghost btn-small" onclick="addPlayer()">+ Add player</button>' : ''}
+        ${state.players.length > 2 ? '<button class="btn-ghost btn-small" onclick="removePlayer()">Remove last</button>' : ''}
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="startPlay()">Start tasting</button>
+      </div>
+    </div>
+  `;
+}
+
+function setPlayerName(i, v){ state.players[i] = v; }
+function addPlayer(){ state.players.push(''); render(); }
+function removePlayer(){ state.players.pop(); render(); }
+
+function startPlay(){
+  state.players = state.players.map((p,i)=>p.trim() || 'Player '+(i+1));
+  state.bottleIndex = 0;
+  state.catIndex = 0;
+  state.playerIndex = 0;
+  state.guessesByBottle = {};
+  state.ratingsByBottle = {};
+  state.optionCache = {};
+  state.gameBottles.forEach(b=>{
+    state.guessesByBottle[b.id] = {};
+    CATEGORIES.forEach(c=> state.guessesByBottle[b.id][c.id] = {});
+  });
+  state.phase='play';
+  render();
+}
+
+function optionsFor(cat, bottle){
+  const cacheKey = bottle.id+'|'+cat.id;
+  if(state.optionCache[cacheKey]) return state.optionCache[cacheKey];
+  let opts;
+  if(cat.fixed){
+    opts = cat.options.slice();
+  } else {
+    const trueId = bottle[cat.id];
+    const idSet = new Set([trueId]);
+    state.gameBottles.forEach(b=> idSet.add(b[cat.id]));
+    const allOptionIds = cat.options.map(o=>o.id);
+    let pool = allOptionIds.filter(id=>idSet.has(id));
+    let i=0;
+    while(pool.length < Math.min(3, allOptionIds.length) && i < allOptionIds.length){
+      if(!pool.includes(allOptionIds[i])) pool.push(allOptionIds[i]);
+      i++;
+    }
+    if(pool.length > 4) pool = pool.slice(0,4).includes(trueId) ? pool.slice(0,4) : [trueId, ...pool.slice(0,3)];
+    pool = pool.sort(()=>Math.random()-0.5);
+    opts = pool.map(id=>cat.options.find(o=>o.id===id));
+  }
+  state.optionCache[cacheKey] = opts;
+  return opts;
+}
+
+function renderPlay(r){
+  const bottle = state.gameBottles[state.bottleIndex];
+  const cat = CATEGORIES[state.catIndex];
+  const player = state.players[state.playerIndex];
+  footnote(`Bottle ${state.bottleIndex+1} of ${state.gameBottles.length} · category ${state.catIndex+1} of ${CATEGORIES.length}`);
+  const dots = CATEGORIES.map((c,i)=>{
+    let cls='dot';
+    if(i < state.catIndex) cls+=' done';
+    if(i === state.catIndex) cls+=' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+  const picked = state.guessesByBottle[bottle.id][cat.id][player];
+  const opts = optionsFor(cat, bottle).map(o=>`
+    <button class="opt-btn ${picked===o.id?'picked':''}" onclick="pickGuess('${cat.id}','${o.id}')">
+      <span>${o.label}</span>
+      ${picked===o.id ? '<span>✓</span>' : ''}
+    </button>
+  `).join('');
+  r.innerHTML = `
+    <div class="bottle-banner">Bottle ${state.bottleIndex+1} of ${state.gameBottles.length} — still bagged</div>
+    <div class="progress">${dots}</div>
+    <div class="card">
+      <div class="turn-banner">
+        <span class="name">${player}'s turn</span>
+        <span class="score-tag">${cat.points===2?'bonus · 2 pts':'1 pt'}</span>
+      </div>
+      <p class="cat-label">${cat.label}</p>
+      <p class="cat-sub">${cat.sub}</p>
+      <div class="options">${opts}</div>
+      <div class="btn-row">
+        <button class="btn-primary" ${picked?'':'disabled style="opacity:0.4;cursor:not-allowed;"'} onclick="nextTurn()">Confirm and pass the phone</button>
+      </div>
+    </div>
+  `;
+}
+
+function pickGuess(catId, optId){
+  const bottle = state.gameBottles[state.bottleIndex];
+  const player = state.players[state.playerIndex];
+  state.guessesByBottle[bottle.id][catId][player] = optId;
+  render();
+}
+
+function nextTurn(){
+  if(state.playerIndex < state.players.length - 1){
+    state.playerIndex++;
+  } else {
+    state.playerIndex = 0;
+    if(state.catIndex < CATEGORIES.length - 1){
+      state.catIndex++;
+    } else {
+      state.phase='rate';
+    }
+  }
+  render();
+}
+
+function renderRate(r){
+  const bottle = state.gameBottles[state.bottleIndex];
+  footnote('Rate this one now, before it comes out of the bag.');
+  const stars = [1,2,3,4,5].map(n=>`<span class="star ${n<=state.rating?'on':''}" onclick="setRating(${n})">★</span>`).join('');
+  r.innerHTML = `
+    <div class="bottle-banner">Bottle ${state.bottleIndex+1} of ${state.gameBottles.length} — still bagged</div>
+    <div class="card">
+      <p class="eyebrow">Before the reveal</p>
+      <h1>Rate this bottle, no peeking</h1>
+      <p class="sub">One collective rating from the table — how much did you all enjoy it, blind?</p>
+      <div class="rate-scale">${stars}</div>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn-primary" ${state.rating?'':'disabled style="opacity:0.4;cursor:not-allowed;"'} onclick="goReveal()">Reveal this bottle</button>
+      </div>
+    </div>
+  `;
+}
+
+function setRating(n){ state.rating = n; render(); }
+
+function goReveal(){
+  const bottle = state.gameBottles[state.bottleIndex];
+  state.ratingsByBottle[bottle.id] = state.rating;
+  state.phase='reveal';
+  render();
+}
+
+function renderReveal(r){
+  const bottle = state.gameBottles[state.bottleIndex];
+  const isLast = state.bottleIndex === state.gameBottles.length - 1;
+  footnote(isLast ? 'Last bottle — head to the final scoreboard next.' : 'On to the next bagged bottle when you\'re ready.');
+  const rows = CATEGORIES.map(cat=>{
+    const correctOpt = cat.options.find(o=>o.id===bottle[cat.id]);
+    const guesses = state.guessesByBottle[bottle.id][cat.id];
+    const correctGuessers = state.players.filter(p=>guesses[p]===correctOpt.id);
+    return `
+      <div class="reveal-row">
+        <div class="reveal-cat">${cat.label}</div>
+        <div class="reveal-answer">${correctOpt.label}</div>
+        <div class="reveal-guessers">${correctGuessers.length ? correctGuessers.join(', ') : 'no one'}</div>
+        ${correctGuessers.length ? '<div class="hanko">合</div>' : ''}
+      </div>
+    `;
+  }).join('');
+  r.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">The truth</p>
+      <h1>${bottle.name}</h1>
+      <p class="sub">Rated ${state.ratingsByBottle[bottle.id]} of 5 stars blind, before anyone knew.</p>
+      ${rows}
+      <div class="btn-row">
+        <button class="btn-primary" onclick="nextBottleOrFinish()">${isLast ? 'See the final scoreboard' : 'Next bottle'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function nextBottleOrFinish(){
+  if(state.bottleIndex < state.gameBottles.length - 1){
+    state.bottleIndex++;
+    state.catIndex = 0;
+    state.playerIndex = 0;
+    state.rating = 0;
+    state.phase='play';
+  } else {
+    state.phase='leaderboard';
+  }
+  render();
+}
+
+function tallyScore(player){
+  let total = 0;
+  state.gameBottles.forEach(bottle=>{
+    CATEGORIES.forEach(cat=>{
+      if(state.guessesByBottle[bottle.id][cat.id][player] === bottle[cat.id]) total += cat.points;
+    });
+  });
+  return total;
+}
+
+function renderLeaderboard(r){
+  footnote('Start another game with a fresh set of bottles whenever you like.');
+  const scored = state.players.map(p=>({name:p, score:tallyScore(p)})).sort((a,b)=>b.score-a.score);
+  const rows = scored.map((s,i)=>`
+    <div class="leader-row ${i===0?'first':''}">
+      <div class="leader-name">${i===0?'<span class="crown">♛</span>':''}${s.name}</div>
+      <div class="leader-score">${s.score}</div>
+    </div>
+  `).join('');
+  r.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">Game complete</p>
+      <h1>Scoreboard</h1>
+      ${rows}
+      <div class="btn-row">
+        <button class="btn-primary" onclick="newGame()">New game</button>
+      </div>
+    </div>
+  `;
+}
+
+function newGame(){
+  state = {
+    phase:'intro', search:'', gameBottles:[], gameCode:'', players:['',''],
+    bottleIndex:0, catIndex:0, playerIndex:0, guessesByBottle:{}, rating:0,
+    ratingsByBottle:{}, optionCache:{}
+  };
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
